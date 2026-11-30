@@ -20,6 +20,7 @@ from .crypto import (
     aes_cbc_encrypt,
     aes_ecb_decrypt,
     aes_ecb_encrypt,
+    pkcs7_unpad,
 )
 from .security import KEY_LEN, MAGIC, TOKEN_LEN, ZERO_IV, Security
 from .v2 import v2_pack, v2_unpack
@@ -49,6 +50,7 @@ __all__ = [
     "aes_cbc_encrypt",
     "aes_ecb_decrypt",
     "aes_ecb_encrypt",
+    "pkcs7_unpad",
     "v2_pack",
     "v2_unpack",
 ]

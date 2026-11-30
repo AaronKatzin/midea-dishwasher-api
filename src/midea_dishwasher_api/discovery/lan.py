@@ -14,8 +14,7 @@ import logging
 import socket
 import time
 
-from ..security import V2_ENC_KEY, aes_ecb_decrypt
-from ..security.crypto import pkcs7_unpad
+from ..security import V2_ENC_KEY, aes_ecb_decrypt, pkcs7_unpad
 from .discovered_device import DiscoveredDevice
 from .discovery_error import DiscoveryError
 
@@ -181,11 +180,10 @@ def _read_payload(plain: bytes, ip: str) -> tuple[int | None, int | None]:
         log.debug("ignoring discovery payload from %s: SSID length %d", ip, ssid_len)
         return None, None
     ssid = plain[_SSID_OFFSET:ssid_end].decode("ascii")
-    parts = ssid.split("_")
     if "_" not in ssid:
         log.debug("ignoring discovery payload from %s: SSID has no type", ip)
         return None, None
-    device_type = int(parts[1], 16)
+    device_type = int(ssid.split("_")[1], 16)
     port = int.from_bytes(plain[4:8], "little")
     reported = ".".join(str(octet) for octet in plain[3::-1])
     if reported != ip:
