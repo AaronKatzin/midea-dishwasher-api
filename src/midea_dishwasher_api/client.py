@@ -55,7 +55,7 @@ class Client:
         self._control({"bright": int(BrightLevel(level))})
 
     def set_child_lock(self, *, enabled: bool) -> None:
-        """Enable or disable the child lock."""
+        """Enable or disable the child lock; the machine ignores it while powered off."""
         self._control({"child_lock": enabled})
 
     def _control(self, payload: ControlPayload) -> None:
