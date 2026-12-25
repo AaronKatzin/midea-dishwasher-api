@@ -192,13 +192,17 @@ account; the library does not contain one.
 from midea_dishwasher_api import MSmartHomeCloud
 
 cloud = MSmartHomeCloud("you@example.com", "your-password")
-credentials = cloud.get_token(151732606394621)
-# credentials.token is 64 bytes, credentials.key is 32 bytes
+# MSmartHome returns tokens for both little-endian and big-endian UDP ids;
+# test each candidate against the appliance's LAN V3 handshake.
+candidates = cloud.get_tokens(151732606394621)
+# Or fetch one directly: cloud.get_token(151732606394621, byteorder="big")
 ```
 
 `NetHomePlusCloud` is the same shape for a NetHome Plus account. `use_china_server=True`
 on `MSmartHomeCloud` talks to `mp-prod.smartmidea.net` instead. The UDP id is
-the SHA-256 fold msmart-ng sends; little-endian is tried first, then big-endian.
+the SHA-256 fold msmart-ng sends; `get_tokens()` returns both the little-endian
+and big-endian candidates because the cloud generates a token for either form
+while each appliance firmware only accepts one of them.
 
 The same credentials can still be copied from `midea-msmart`,
 `midea-beautiful-air` or `midea-discover`.
