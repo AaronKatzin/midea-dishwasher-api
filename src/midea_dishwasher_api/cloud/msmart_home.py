@@ -15,11 +15,11 @@ import logging
 import secrets
 from datetime import UTC, datetime
 from hashlib import md5, sha256
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from ._http import Post, post_bytes
 from ._json import JsonObject, expect_code, expect_object, expect_str, loads
-from ._token import first_credentials, match_token
+from ._token import all_credentials, first_credentials, match_token
 from .cloud_error import CloudError
 
 if TYPE_CHECKING:
@@ -112,11 +112,28 @@ class MSmartHomeCloud:
         self._access_token = self._fetch_access_token(self._login_id)
         log.info("logged in to MSmartHome")
 
-    def get_token(self, device_id: int) -> DeviceCredentials:
-        """Log in if needed and return the LAN token and key for this device."""
+    def get_token(
+        self,
+        device_id: int,
+        *,
+        byteorder: Literal["little", "big"] | None = None,
+    ) -> DeviceCredentials:
+        """
+        Log in if needed and return the first LAN token and key for this device.
+
+        MSmartHome returns tokens for both little-endian and big-endian UDP ids;
+        pass ``byteorder`` or use ``get_tokens`` when the appliance rejects the
+        first candidate during the V3 handshake.
+        """
         self.login()
         self._appliance_id = device_id
-        return first_credentials(device_id, self._fetch_token)
+        return first_credentials(device_id, self._fetch_token, byteorder=byteorder)
+
+    def get_tokens(self, device_id: int) -> tuple[DeviceCredentials, ...]:
+        """Log in if needed and return all endianness candidates for this device."""
+        self.login()
+        self._appliance_id = device_id
+        return all_credentials(device_id, self._fetch_token)
 
     def _fetch_login_id(self) -> str:
         """Ask the cloud for the login id that salts the password hash."""

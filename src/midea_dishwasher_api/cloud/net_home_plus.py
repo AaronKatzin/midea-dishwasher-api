@@ -13,12 +13,12 @@ import logging
 import secrets
 from datetime import UTC, datetime
 from hashlib import sha256
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 from urllib.parse import unquote_plus, urlencode
 
 from ._http import Post, post_bytes
 from ._json import JsonObject, expect_code, expect_object, expect_str, loads
-from ._token import first_credentials, match_token
+from ._token import all_credentials, first_credentials, match_token
 from .cloud_error import CloudError
 
 if TYPE_CHECKING:
@@ -92,11 +92,22 @@ class NetHomePlusCloud:
         self._session_id = self._fetch_session(self._login_id)
         log.info("logged in to NetHome Plus")
 
-    def get_token(self, device_id: int) -> DeviceCredentials:
-        """Log in if needed and return the LAN token and key for this device."""
+    def get_token(
+        self,
+        device_id: int,
+        *,
+        byteorder: Literal["little", "big"] | None = None,
+    ) -> DeviceCredentials:
+        """Log in if needed and return the first LAN token and key for this device."""
         self.login()
         self._appliance_id = device_id
-        return first_credentials(device_id, self._fetch_token)
+        return first_credentials(device_id, self._fetch_token, byteorder=byteorder)
+
+    def get_tokens(self, device_id: int) -> tuple[DeviceCredentials, ...]:
+        """Log in if needed and return all endianness candidates for this device."""
+        self.login()
+        self._appliance_id = device_id
+        return all_credentials(device_id, self._fetch_token)
 
     def _fetch_login_id(self) -> str:
         """Ask the cloud for the login id that salts the password hash."""

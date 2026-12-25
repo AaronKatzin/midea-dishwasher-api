@@ -349,6 +349,60 @@ def test_json_converter_rejects_a_non_json_value() -> None:
     assert _convert({1: "skipped", "kept": None}) == {"kept": None}
 
 
+def test_msmart_get_tokens_returns_both_endian_candidates() -> None:
+    other_token = bytes(reversed(range(64)))
+    other_key = bytes(reversed(range(32)))
+    script = Script(
+        [
+            _msmart({"loginId": _LOGIN_ID}),
+            _msmart({"mdata": {"accessToken": "access-token"}}),
+            _msmart(_token_list(_LITTLE)),
+            _msmart(
+                {"tokenlist": [{"udpId": _BIG, "token": other_token.hex(), "key": other_key.hex()}]}
+            ),
+        ]
+    )
+    candidates = _client(script).get_tokens(_DEVICE_ID)
+
+    assert len(candidates) == 2
+    assert candidates[0].udp_id == _LITTLE
+    assert candidates[0].token == _TOKEN
+    assert candidates[1].udp_id == _BIG
+    assert candidates[1].token == other_token
+    assert candidates[1].key == other_key
+
+
+def test_msmart_get_token_respects_explicit_byteorder() -> None:
+    script = Script(
+        [
+            _msmart({"loginId": _LOGIN_ID}),
+            _msmart({"mdata": {"accessToken": "access-token"}}),
+            _msmart(_token_list(_BIG)),
+        ]
+    )
+    credentials = _client(script).get_token(_DEVICE_ID, byteorder="big")
+
+    assert credentials.udp_id == _BIG
+    assert len(script.calls) == 3
+    assert json.loads(script.calls[2][2])["udpid"] == _BIG
+
+
+def test_nethome_get_tokens_and_empty_error() -> None:
+    script = Script(
+        [
+            _nethome({"loginId": _LOGIN_ID}),
+            _nethome({"sessionId": "session-1"}),
+            _nethome(_token_list(_LITTLE)),
+            _nethome(_token_list(_BIG)),
+        ]
+    )
+    candidates = NetHomePlusCloud(_ACCOUNT, _LOGIN, post=script).get_tokens(_DEVICE_ID)
+    assert [c.udp_id for c in candidates] == [_LITTLE, _BIG]
+
+    with pytest.raises(CloudError, match="no token for this device"):
+        MSmartHomeCloud(_ACCOUNT, _LOGIN, post=_empty_token_script()).get_tokens(_DEVICE_ID)
+
+
 def test_code_must_be_a_number() -> None:
     script = Script([b'{"code": true, "data": {}}'])
     with pytest.raises(CloudError, match="code is missing"):
